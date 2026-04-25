@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diário de Serviço Pro</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --danger: #ef4444;
+            --success: #10b981;
+            --bg: #f1f5f9;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--bg);
+            padding: 20px;
+            color: #1e293b;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+        }
+
+        h2 { margin-top: 0; display: flex; align-items: center; gap: 10px; }
+
+        .grid-form {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .input-group { display: flex; flex-direction: column; }
+        label { font-size: 0.8rem; font-weight: 700; margin-bottom: 4px; color: #64748b; }
+        input { padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; }
+
+        .actions { margin-top: 10px; }
+        button.btn-add {
+            background: var(--primary); color: white; border: none;
+            padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: 600;
+        }
+
+        .table-container { margin-top: 25px; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+        th { background: #f8fafc; }
+
+        .btn-delete {
+            background: #fee2e2; color: var(--danger); border: none;
+            padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 0.8rem;
+        }
+        .btn-delete:hover { background: var(--danger); color: white; }
+
+        .total-section {
+            margin-top: 20px;
+            padding: 15px;
+            background: #ecfdf5;
+            border-radius: 8px;
+            text-align: right;
+            border: 1px solid var(--success);
+        }
+        .total-val { font-size: 1.5rem; font-weight: 800; color: #065f46; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>📝 Diário de Serviço</h2>
+    
+    <form id="servicoForm" class="grid-form">
+        <div class="input-group">
+            <label>Cliente</label>
+            <input type="text" id="cliente" required>
+        </div>
+        <div class="input-group">
+            <label>Serviço</label>
+            <input type="text" id="servico" required>
+        </div>
+        <div class="input-group">
+            <label>Produto</label>
+            <input type="text" id="produto">
+        </div>
+        <div class="input-group">
+            <label>Valor (R$)</label>
+            <input type="number" id="valor" step="0.01" required>
+        </div>
+        <div class="input-group">
+            <label>Data</label>
+            <input type="date" id="data" required>
+        </div>
+        <div class="input-group">
+            <label>Hora</label>
+            <input type="time" id="hora" required>
+        </div>
+    </form>
+    
+    <button class="btn-add" onclick="adicionarServico()">+ Adicionar Serviço</button>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Data/Hora</th>
+                    <th>Cliente</th>
+                    <th>Serviço</th>
+                    <th>Produto</th>
+                    <th>Valor</th>
+                    <th>Ação</th>
+                </tr>
+            </thead>
+            <tbody id="corpoTabela"></tbody>
+        </table>
+    </div>
+
+    <div class="total-section">
+        <span>TOTAL GERAL ACUMULADO:</span><br>
+        <span class="total-val" id="totalGeral">R$ 0,00</span>
+    </div>
+</div>
+
+<script>
+    let listaServicos = [];
+    const formatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
+    function adicionarServico() {
+        const cliente = document.getElementById('cliente').value;
+        const servico = document.getElementById('servico').value;
+        const produto = document.getElementById('produto').value || '-';
+        const valor = parseFloat(document.getElementById('valor').value);
+        const data = document.getElementById('data').value;
+        const hora = document.getElementById('hora').value;
+
+        if (!cliente || !servico || isNaN(valor) || !data || !hora) {
+            alert("Preencha todos os campos corretamente!");
+            return;
+        }
+
+        const novoItem = {
+            id: Date.now(),
+            cliente, servico, produto, valor, data, hora
+        };
+
+        listaServicos.push(novoItem);
+        renderizarTabela();
+        document.getElementById('servicoForm').reset();
+    }
+
+    function excluirServico(id) {
+        if(confirm("Deseja realmente excluir este registro?")) {
+            listaServicos = listaServicos.filter(item => item.id !== id);
+            renderizarTabela();
+        }
+    }
+
+    function renderizarTabela() {
+        const corpo = document.getElementById('corpoTabela');
+        corpo.innerHTML = '';
+        let total = 0;
+
+        listaServicos.forEach(item => {
+            total += item.valor;
+            const linha = document.createElement('tr');
+            linha.innerHTML = `
+                <td>${item.data.split('-').reverse().join('/')} ${item.hora}</td>
+                <td>${item.cliente}</td>
+                <td>${item.servico}</td>
+                <td>${item.produto}</td>
+                <td>${formatter.format(item.valor)}</td>
+                <td><button class="btn-delete" onclick="excluirServico(${item.id})">Excluir</button></td>
+            `;
+            corpo.appendChild(linha);
+        });
+
+        document.getElementById('totalGeral').innerText = formatter.format(total);
+    }
+</script>
+
+</body>
+</html>
